@@ -1,0 +1,33 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#063e35"><link rel="manifest" href="manifest.json"><title>Phước Lộc</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071f2c;color:#effff9;font:15px/1.5 system-ui}main{max-width:760px;margin:auto;padding:18px 12px}header,nav,.bar{display:flex;align-items:center;gap:10px}header{margin-bottom:20px}h1{font:italic bold 32px Georgia;margin:0;color:#f9d885}small,footer{color:#acd1c7;font-size:13px}select,button{font:inherit;background:#123d42;color:inherit;border:1px solid #42746d;padding:9px;border-radius:10px}select{margin-left:auto}nav{gap:4px;margin:12px 0}button{flex:1;cursor:pointer;padding:10px 2px;font-size:14px}button.active{background:#f6d995;color:#20332d;font-weight:700}article{background:linear-gradient(150deg,#075343,#0b3536);border-radius:16px;border:1px solid #39645b;overflow:hidden}table{width:100%;border-collapse:collapse;text-align:center;table-layout:fixed}th:first-child{width:14%}th{font-size:14px;color:#bde6d7}th,td{padding:8px 0;border-bottom:1px solid #ffffff18}td{font:600 clamp(16px,4.7vw,21px) monospace;letter-spacing:.03em}tr:nth-child(even){background:#fff1}tr:last-child{background:#092d32;color:#ffdc89}td small{display:block;font:14px monospace;color:#bee3db}.bar{justify-content:space-between;padding:14px 0 0}p,details{padding:12px;margin:8px 0;background:#10343d;border-radius:10px}summary{cursor:pointer}footer{margin:14px 0}#hint{color:#e7c680;font-size:13px}@media(max-width:420px){th{font-size:12px}select{font-size:13px}h1{font-size:25px}header small{font-size:11px}main{padding:14px 7px}}
+</style>
+<main><header><img src="icon.svg" width="54" alt=""><div><h1>Phước Lộc</h1><small>Miền Nam · Chủ nhật</small></div><select id="dates" aria-label="Chọn kỳ"></select></header>
+<nav><button>Bộ số</button><button>Kết quả</button><button>Đối chiếu</button><button>Thống kê</button></nav><div id="hint"></div><div id="board">Đang tải…</div>
+<footer>Bộ số chỉ để tham khảo. Chưa có bằng chứng mô hình dự báo tốt hơn chọn ngẫu nhiên.</footer></main>
+<script>
+const $=s=>document.querySelector(s), buttons=[...document.querySelectorAll('button')],dates=$('#dates'),board=$('#board')
+let data,mode=0
+const vi=s=>s.split('-').reverse().join('/')
+function show(){
+ const f=data[dates.value],c=f.comparison,m=f.model
+ buttons.forEach((b,i)=>b.classList.toggle('active',i===mode))
+ $('#hint').textContent=(navigator.onLine?'':'Ngoại tuyến · ')+(f.preview?'Bản xem trước cục bộ · ':c?'Đã đối chiếu · ':'')+vi(f.date)
+ if(mode===3){
+ board.innerHTML='<p>'+(c?'Khớp nguyên bộ <b>'+c.exact+'/54</b><br>Khớp từng chữ số <b>'+c.digit_matches+'/'+c.digits+'</b>':'Chờ kết quả mở thưởng')+'</p>'+(m?'<p>'+m.weeks+' kỳ huấn luyện và kiểm định<br>'+f.iterations.toLocaleString('vi-VN')+' vòng lặp<br>Trọng số đều / Bayes / Markov<br>'+m.used.map(x=>(x*100).toFixed(2)+'%').join(' · ')+'<br>Log Loss kết hợp '+m.loss.toFixed(8)+'<br>Mốc đồng đều '+m.baseline.toFixed(8)+'</p>':'<p>Bản lưu v15 chưa có dấu thời gian công bố được xác minh.</p>')+'<p>Lịch dự kiến theo giờ Việt Nam<br>19:00 Chủ nhật · cập nhật<br>15:00 thứ Bảy · công bố</p>';return}
+ if(mode&&!c){board.innerHTML='<p>Chưa có kết quả cho kỳ này.</p>';return}
+ let h='<article><table><thead><tr><th>Giải</th><th>Tiền Giang</th><th>Kiên Giang</th><th>Đà Lạt</th></tr></thead><tbody>'
+ for(let g of ['G8','G7','G6','G5','G4','G3','G2','G1','DB']){
+ let rows=f.rows.filter(r=>r.Giai===g),n=rows.length/3
+ for(let i=1;i<=n;i++){
+ h+='<tr>'+(i===1?'<th rowspan="'+n+'">'+(g==='DB'?'ĐB':g)+'</th>':'')
+ for(let s of ['tien giang','kien giang','da lat']){
+ let match=r=>r.Dai===s&&r.Giai===g&&+r.Vi_tri===i,p=rows.find(match).So_tham_khao,a=c?.rows.find(match).Ket_qua
+ h+='<td>'+(mode===0?p:mode===1?a:p+'<small>'+(p===a?'✓ ':'')+a+'</small>')+'</td>'}
+ h+='</tr>'}}
+ board.innerHTML=(mode===2?'<p>Trên là số tham khảo, dưới là kết quả. Khớp '+c.exact+'/54 bộ.</p>':'')+h+'</tbody></table></article>'
+}
+buttons.forEach((b,i)=>b.onclick=()=>{mode=i;show()});dates.onchange=show
+async function load(){try{data=window.localData||await(await fetch('data.json',{cache:'no-store'})).json();dates.replaceChildren(...data.map((f,i)=>new Option(vi(f.date),i)));show()}catch(e){board.textContent='Chưa tải được dữ liệu. Vui lòng mở lại khi có mạng.'}}
+load();if(location.protocol!=='file:'){if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');setInterval(()=>{if(!document.hidden&&dates.value==='0')load()},120000)}
+</script></html>
