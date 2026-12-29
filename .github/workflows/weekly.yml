@@ -1,5 +1,8 @@
 name: Phuoc Loc
 on:
+  push:
+    branches: [main]
+    paths: ['docs/**', '.github/workflows/weekly.yml']
   schedule:
     - cron: '0 12,14 * * 0'
     - cron: '20 1 * * 1,5'
@@ -33,7 +36,8 @@ jobs:
           path: state
           key: pl16-${{ steps.period.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: pl16-${{ steps.period.outputs.day }}-
-      - run: |
+      - if: github.event_name != 'push'
+        run: |
           gzip -d history.csv.gz
           python weekly.py
           gzip -n -9 history.csv
@@ -42,7 +46,8 @@ jobs:
         with:
           path: state
           key: pl16-${{ steps.period.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - run: |
+      - if: github.event_name != 'push'
+        run: |
           git config user.name 'Phuoc Loc'
           git config user.email 'actions@users.noreply.github.com'
           git add history.csv.gz phuoc_loc_probabilities.txt model.json pending.json docs/ logs/
